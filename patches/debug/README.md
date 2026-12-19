@@ -1345,3 +1345,15 @@ the production Niri binary (old forced DRI3 and new default both exceeded
 100 FPS in the short smoke run). The live desktop was not restarted or
 retested after installation.
 
+## Zink staging uploads on MT6989
+
+`patches/common/020-tc-staging-texture-subdata.patch` backports
+[Mesa 5983a55](https://gitlab.freedesktop.org/mesa/mesa/-/commit/5983a554616d0b2b324204d06ba55d227c726be6).
+It routes staging uploads through the threaded context and copies only through
+the last texel, excluding trailing padding. Rebuild `libgallium-26.3.0-devel.so`,
+not the PanVK ICD. Both default patch scripts include `common/020` automatically.
+
+The isolated GLES 3 test on Zink/PanVK (Mali-G720, CSF 1.21) issued 64 RGBA8
+updates at 127 × 64 with `GL_UNPACK_ROW_LENGTH=136`. Three full pixel readbacks
+matched. This checks padded uploads, not exhaustive thread scheduling.
+

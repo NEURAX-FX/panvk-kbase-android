@@ -1,0 +1,29 @@
+From: Mikhail Mlhcnn <mikhail@advnirr.org>
+Date: Tue, 13 Oct 2026 19:19:14 +0300
+Subject: [PATCH common 020] util/tc: fix buffer over-read and thread race in staging texture_subdata
+
+Purpose: Route the staging upload through the threaded context and copy only
+ the valid source bytes, excluding trailing row and layer padding.
+Source/Reference: https://gitlab.freedesktop.org/mesa/mesa/-/commit/5983a554616d0b2b324204d06ba55d227c726be6
+Tested GPU: Mali-G720-Immortalis MC12 (MT6989), Zink on PanVK
+Tested Kbase UAPI: MT6989 stock CSF
+Mesa base range: 5a07217f034b3e50d8c7c7794f97a2df1742613b
+Dependencies: none beyond the pinned tree
+Validation test: GLES 3 padded-row texture updates and pixel readback
+
+Fixes: 43facca1958 ("aux/tc: use renderpass tracking to optimize texture_subdata calls")
+Assisted-by: Claude Code (Claude Opus 5.5)
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/45176>
+
+diff --git a/src/gallium/auxiliary/util/u_threaded_context.c b/src/gallium/auxiliary/util/u_threaded_context.c
+--- a/src/gallium/auxiliary/util/u_threaded_context.c
++++ b/src/gallium/auxiliary/util/u_threaded_context.c
+@@ -3358,7 +3358,7 @@ tc_texture_subdata(struct pipe_context *_pipe,
+           tc->options.parse_renderpass_info && tc->in_renderpass) {
+          /* upload to staging buffer and then buf2img copy */
+          struct pipe_resource *pres = pipe_buffer_create(pipe->screen, 0, PIPE_USAGE_STREAM, layer_stride * box->depth);
+-         pipe->buffer_subdata(pipe, pres, unsync_usage, 0, layer_stride * box->depth, data);
++         tc->base.buffer_subdata(&tc->base, pres, 0, 0, size, data);
+          tc->base.image_copy_buffer(&tc->base, resource, pres, 0, stride, layer_stride, level, box);
+          pipe_resource_reference(&pres, NULL);
+       } else {
