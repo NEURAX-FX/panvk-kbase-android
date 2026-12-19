@@ -5,15 +5,15 @@
 # kbase-common app-loader wsi csf csf-v11[<=CSF_MAX] jm-v9 jm-v7 001-005), one commit
 # per patch, then `git am` of patches/jm-v7-wip/0006..WIP_MAX in file order.
 # Strict: any offset, fuzz or conflict stops the script (same rule as apply-patches.sh).
-# The defaults (csf-v11 <= 233, jm-v7-wip <= 0144) give the build 115g tree; older
-# builds name their limits in worklogs/g615-dxvk/builds/rc5-universal.md.
+# Defaults: csf-v11 <= 233 and jm-v7-wip <= 0176. Historical build limits
+# are recorded in worklogs/g615-dxvk/builds/rc5-universal.md.
 #
 # Usage:
 #   git -C /home/flux/src/mesa worktree add -b p115g-final /home/flux/src/mesa-115g-final 5a07217f
-#   scripts/prepare-rc5-tree.sh --mesa /home/flux/src/mesa-115g-final [--csf-max 233] [--wip-max 0144] [--base-tag <tag>]
+#   scripts/prepare-rc5-tree.sh --mesa /home/flux/src/mesa-115g-final [--csf-max 233] [--wip-max 0176] [--base-tag <tag>]
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MESA=""; CSF_MAX=233; WIP_MAX=0175; BASE_TAG=""
+MESA=""; CSF_MAX=233; WIP_MAX=0176; BASE_TAG=""
 while [ $# -gt 0 ]; do case "$1" in
   --mesa) MESA="$2"; shift 2;;
   --csf-max) CSF_MAX="$2"; shift 2;;

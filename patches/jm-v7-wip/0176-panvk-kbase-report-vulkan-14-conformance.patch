@@ -1,0 +1,42 @@
+From: NEURAX-FX <234716687+NEURAX-FX@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 00:00:00 +0000
+Subject: [PATCH] panvk: report a Vulkan 1.4 compatibility version on kbase
+
+Purpose: Let wgpu enumerate Vulkan 1.4 kbase devices with an otherwise zero
+ conformance version. The value is a downstream compatibility override.
+Source/Reference: https://github.com/gfx-rs/wgpu/blob/trunk/wgpu-hal/src/vulkan/adapter.rs
+Tested GPU: Mali-G720-Immortalis MC12 (MT6989).
+Tested Kbase UAPI: MT6989 stock CSF.
+Mesa base range: p0175.
+Dependencies: The universal kbase series through p0175.
+Validation test: Query device conformanceVersion through the Vulkan loader.
+---
+diff --git a/src/panfrost/vulkan/panvk_vX_physical_device.c b/src/panfrost/vulkan/panvk_vX_physical_device.c
+--- a/src/panfrost/vulkan/panvk_vX_physical_device.c
++++ b/src/panfrost/vulkan/panvk_vX_physical_device.c
+@@ -861,11 +861,15 @@ get_api_version()
+ }
+ 
+ static VkConformanceVersion
+-get_conformance_version()
++get_conformance_version(const struct panvk_physical_device *device)
+ {
+    if (PAN_ARCH == 10)
+       return (VkConformanceVersion){1, 4, 1, 2};
+ 
++   /* wgpu hides adapters with a zero Vulkan conformance major version. */
++   if (PAN_ARCH >= 10 && device->kbase_node_path[0])
++      return (VkConformanceVersion){1, 4, 0, 0};
++
+    return (VkConformanceVersion){0, 0, 0, 0};
+ }
+ 
+@@ -1151,7 +1155,7 @@ panvk_per_arch(get_physical_device_properties)(
+       .independentResolve = true,
+       /* VK_KHR_driver_properties */
+       .driverID = VK_DRIVER_ID_MESA_PANVK,
+-      .conformanceVersion = get_conformance_version(),
++      .conformanceVersion = get_conformance_version(device),
+       /* Valhall has one 2-bit flush-to-zero mode per shader (Preserve, DX11
+        * = FP32 flushed and FP16 preserved, Always = both flushed) and no
+        * per-instruction override, so only FP32 can differ from the 16/64-bit

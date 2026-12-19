@@ -1,5 +1,11 @@
 # Changelog
 
+## p0176
+
+- Vulkan 1.4 kbase devices that previously reported a zero `conformanceVersion`
+  now report `1.4.0.0` by default so wgpu can enumerate them. This is a downstream
+  WebGPU compatibility value.
+
 ## Unreleased (115)
 
 ### Changed
